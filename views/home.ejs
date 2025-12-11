@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home | URL Shortener</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Additional styles for the refresh button */
+        .refresh-container {
+            text-align: center;
+            margin-top: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .refresh-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(135deg, #4361ee, #7209b7);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(67, 97, 238, 0.3);
+        }
+        
+        .refresh-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(67, 97, 238, 0.4);
+            background: linear-gradient(135deg, #3a56d4, #6408a0);
+        }
+        
+        .refresh-btn:active {
+            transform: translateY(-1px);
+        }
+        
+        .refresh-btn i {
+            font-size: 1.2rem;
+        }
+        
+        /* Logout button specific styles */
+        .logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background-color: #f8f9fa;
+            color: #dc3545;
+            border: 1px solid #dc3545;
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }
+        
+        .logout-btn:hover {
+            background-color: #dc3545;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(220, 53, 69, 0.2);
+        }
+        
+        /* Confirmation modal styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+        }
+        
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+        
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 1.5rem;
+            color: #dc3545;
+        }
+        
+        .modal-body {
+            margin-bottom: 1.5rem;
+        }
+        
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        .btn-danger {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-danger:hover {
+            background-color: #c82333;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav class="navbar">
+                <a href="/" class="logo">
+                    <div class="logo-icon">U</div>
+                    <div class="logo-text">URLShortner</div>
+                </a>
+                <div class="nav-links">
+                    <a href="/" class="nav-link active">Home</a>
+                    <a href="javascript:void(0)" class="nav-link logout-btn" id="logoutLink">
+                        <i class="fas fa-sign-out-alt"></i>
+                        Logout
+                    </a>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <div class="page-header">
+                <h1>Shorten Your URLs in Seconds</h1>
+                <p>Create short, memorable links and track their performance with our powerful URL shortener</p>
+            </div>
+            
+            <div class="url-generator">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-link"></i> Create Short URL</h2>
+                    </div>
+                    
+                    <form action="/url" method="POST" class="url-form">
+                        <div class="form-group">
+                            <label for="url">Enter your long URL</label>
+                            <input type="url" class="form-control" id="url" name="url" required placeholder="https://example.com/very-long-url-path">
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-magic"></i> Shorten URL
+                        </button>
+                    </form>
+                    
+                    <% if (locals.id){ %>
+                    <div class="generated-url-card">
+                        <div>
+                            <p><i class="fas fa-check-circle" style="color: #4CAF50;"></i> URL Successfully Generated!</p>
+                            <div class="generated-url">
+                                <a href="http://localhost:8000/redirect/<%= id %>">http://localhost:8000/redirect/<%= id %></a>
+                            </div>
+                        </div>
+                        <button class="copy-btn" data-url="http://localhost:8000/redirect/<%= id %>">
+                            <i class="fas fa-copy"></i> Copy URL
+                        </button>
+                    </div>
+                    
+                    <!-- Big Refresh Button (Only appears after generating URL) -->
+                    <div class="refresh-container">
+                        <button class="refresh-btn" id="refreshPageBtn">
+                            <i class="fas fa-redo-alt"></i>
+                            Go Back & Refresh List
+                        </button>
+                    </div>
+                    <% } %>
+                </div>
+            </div>
+            
+            <% if(locals.urls){ %>
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-history"></i> Your Shortened URLs</h2>
+                </div>
+                
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Sr. No.</th>
+                                <th>Short ID</th>
+                                <th>Original URL</th>
+                                <th>Clicks</th>
+                                <th>Short URL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% urls.forEach((url,idx) => { %>
+                            <tr>
+                                <td><%= idx + 1 %></td>
+                                <td><span class="short-id"><%= url.shortId %></span></td>
+                                <td class="redirect-link">
+                                    <a href="<%= url.redirectUrl %>" target="_blank">
+                                        <i class="fas fa-external-link-alt"></i> <%= url.redirectUrl.substring(0, 50) %>...
+                                    </a>
+                                </td>
+                                <td><span class="clicks-badge"><%= url.visitCount.length %> clicks</span></td>
+                                <td class="redirect-link">
+                                    <a href="http://localhost:8000/redirect/<%= url.shortId %>">
+                                        http://localhost:8000/redirect/<%= url.shortId %>
+                                    </a>
+                                </td>
+                            </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <% } else { %>
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-chart-line"></i> Get Started</h2>
+                </div>
+                <div style="text-align: center; padding: 2rem;">
+                    <i class="fas fa-link" style="font-size: 4rem; color: #dee2e6; margin-bottom: 1rem;"></i>
+                    <h3>No URLs Yet</h3>
+                    <p>Start by shortening your first URL using the form above.</p>
+                    <p>Once created, your URLs will appear here with detailed analytics.</p>
+                </div>
+            </div>
+            <% } %>
+        </div>
+    </main>
+
+    <!-- Logout Confirmation Modal -->
+    <div class="modal-overlay" id="logoutModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <i class="fas fa-exclamation-triangle" style="font-size: 1.5rem;"></i>
+                <h2 style="margin: 0;">Confirm Logout</h2>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to logout? You will need to login again to access your shortened URLs.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancelLogout">Cancel</button>
+                <button class="btn-danger" id="confirmLogout">Yes, Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <p>&copy; 2023 URLShortner. All rights reserved.</p>
+                <p>Efficiently shorten and manage your URLs</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const copyButtons = document.querySelectorAll('.copy-btn');
+            copyButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const url = this.getAttribute('data-url');
+                    navigator.clipboard.writeText(url).then(() => {
+                        const originalHTML = this.innerHTML;
+                        this.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                        this.style.backgroundColor = '#4CAF50';
+                        this.style.color = 'white';
+                        this.style.borderColor = '#4CAF50';
+                        
+                        setTimeout(() => {
+                            this.innerHTML = originalHTML;
+                            this.style.backgroundColor = '';
+                            this.style.color = '';
+                            this.style.borderColor = '';
+                        }, 2000);
+                    });
+                });
+            });
+            
+            const form = document.querySelector('.url-form');
+            if(form) {
+                form.addEventListener('submit', function() {
+                    const btn = this.querySelector('button[type="submit"]');
+                    const originalText = btn.innerHTML;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+                    btn.disabled = true;
+                    
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                    }, 5000);
+                });
+            }
+            
+            const refreshBtn = document.getElementById('refreshPageBtn');
+            if(refreshBtn) {
+                refreshBtn.addEventListener('click', function() {
+                   
+                    this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Refreshing...';
+                    this.disabled = true;
+                    
+                    
+                    setTimeout(() => {
+                        window.location.href = '/'; 
+                    }, 500);
+                });
+            }
+            
+            const logoutLink = document.getElementById('logoutLink');
+            const logoutModal = document.getElementById('logoutModal');
+            const cancelLogoutBtn = document.getElementById('cancelLogout');
+            const confirmLogoutBtn = document.getElementById('confirmLogout');
+            
+            if(logoutLink) {
+                logoutLink.addEventListener('click', function() {
+                    logoutModal.classList.add('active');
+                });
+            }
+            
+            if(cancelLogoutBtn) {
+                cancelLogoutBtn.addEventListener('click', function() {
+                    logoutModal.classList.remove('active');
+                });
+            }
+            
+            if(confirmLogoutBtn) {
+                confirmLogoutBtn.addEventListener('click', function() {
+                    this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging out...';
+                    this.disabled = true;
+                    
+                    function deleteCookie(name) {
+                        document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                    }
+                    
+                    deleteCookie('token');
+         
+                    
+                
+                    setTimeout(() => {
+                        window.location.href = '/login';
+                    }, 500);
+                });
+            }
+            
+            logoutModal.addEventListener('click', function(e) {
+                if(e.target === this) {
+                    this.classList.remove('active');
+                }
+            });
+            
+            document.addEventListener('keydown', function(e) {
+                if(e.key === 'Escape' && logoutModal.classList.contains('active')) {
+                    logoutModal.classList.remove('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
